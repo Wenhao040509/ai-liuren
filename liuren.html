@@ -78,7 +78,7 @@ h1 { font-size: 2rem; letter-spacing: 0.4em; margin-bottom: 12px; font-weight: 3
 .reveal-stage.show { opacity: 1; }
 .reveal-hint { font-size: 1.1rem; color: #666; letter-spacing: 0.3em; }
 .result-title { font-size: 0.85rem; color: #555; margin-bottom: 20px; letter-spacing: 0.25em; }
-.result-name { font-size: 4rem; font-weight: 200; letter-spacing: 0.6em; margin-bottom: 4px; opacity: 0; transform: scale(0.8); transition: all 1s ease; }
+.result-name { font-size: 4rem; font-weight: 200; letter-spacing: 0.6em; margin-bottom: 4px; text-indent: 0.6em; opacity: 0; transform: scale(0.8); transition: all 1s ease; }
 .result-name.show { opacity: 1; transform: scale(1); }
 .result-name.theme-daan { color: #8bc8a0; text-shadow: 0 0 40px rgba(80,160,120,0.3); }
 .result-name.theme-liulian { color: #8ab8d8; text-shadow: 0 0 40px rgba(80,140,200,0.3); }
@@ -165,7 +165,7 @@ h1 { font-size: 2rem; letter-spacing: 0.4em; margin-bottom: 12px; font-weight: 3
   <div class="reveal-stage" id="reveal-stage">
     <p class="reveal-hint" id="reveal-hint">天机已现</p>
   </div>
-  <div id="result-content" style="display:none; width:100%; flex-direction:column; align-items:center;">
+  <div id="result-content" style="display:none; width:100%; flex-direction:column; align-items:center; text-align:center;">
     <p class="result-title">天机所示</p>
     <p class="result-name" id="res-name"></p>
     <p class="result-keyword" id="res-keyword"></p>
