@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小六壬起课</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", serif; background: #080810; color: #e8e4df; min-height: 100vh; overflow-x: hidden; }
+.page { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 24px; position: relative; }
+.page.active { display: flex; }
+.page-enter { animation: pageIn 0.8s ease; }
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* 首页 */
+h1 { font-size: 2rem; letter-spacing: 0.4em; margin-bottom: 12px; font-weight: 300; }
+.subtitle { color: #666; font-size: 0.9rem; margin-bottom: 60px; letter-spacing: 0.15em; }
+.question { font-size: 1.1rem; margin-bottom: 32px; color: #999; }
+.btn { background: transparent; border: 1px solid #333; color: #ccc; padding: 14px 28px; font-size: 0.95rem; border-radius: 4px; cursor: pointer; transition: all 0.3s; display: block; width: 100%; max-width: 320px; margin: 0 auto 12px; letter-spacing: 0.05em; }
+.btn:hover { border-color: #666; background: #12121a; }
+.btn-primary { border-color: #555; background: #12121a; }
+.input-group { width: 100%; max-width: 320px; margin: 0 auto 16px; }
+.input-group label { display: block; font-size: 0.85rem; color: #666; margin-bottom: 6px; }
+.input-group input { width: 100%; background: #0c0c14; border: 1px solid #2a2a35; color: #e8e4df; padding: 12px; font-size: 1.1rem; border-radius: 4px; text-align: center; }
+.input-group input:focus { outline: none; border-color: #555; }
+.random-nums { display: flex; gap: 24px; justify-content: center; margin: 32px 0; }
+.random-num { font-size: 2.5rem; font-weight: 200; width: 60px; text-align: center; }
+.rolling { animation: roll 0.1s infinite; }
+@keyframes roll { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* 推演页 - 全屏沉浸 */
+#page-animate { background: radial-gradient(ellipse at center, #0f0f1a 0%, #080810 70%); overflow: hidden; }
+#page-animate::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Ccircle cx='200' cy='200' r='150' fill='none' stroke='%23ffffff' stroke-width='0.3' opacity='0.04'/%3E%3Ccircle cx='200' cy='200' r='100' fill='none' stroke='%23ffffff' stroke-width='0.2' opacity='0.03'/%3E%3Ccircle cx='200' cy='200' r='50' fill='none' stroke='%23ffffff' stroke-width='0.2' opacity='0.02'/%3E%3C/svg%3E") center/400px repeat; opacity: 0.5; pointer-events: none; }
+.anim-header { position: absolute; top: 48px; left: 0; right: 0; text-align: center; }
+.anim-title { font-size: 0.8rem; color: #555; letter-spacing: 0.2em; margin-bottom: 8px; }
+.anim-round { font-size: 0.95rem; color: #888; letter-spacing: 0.1em; }
+.orbit-container { position: relative; width: min(70vw, 380px); height: min(70vw, 380px); }
+.orbit-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid #1a1a28; transition: border-color 1s; }
+.orbit-ring.glow { border-color: #3a3530; box-shadow: 0 0 30px rgba(180,160,120,0.05); }
+.gong-node { position: absolute; width: 72px; height: 72px; border-radius: 50%; border: 1px solid #2a2a35; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translate(-50%, -50%); transition: all 0.4s ease; background: rgba(12,12,20,0.8); }
+.gong-node .gong-symbol { width: 28px; height: 28px; margin-bottom: 4px; opacity: 0.5; transition: opacity 0.4s; color: #8b7355; display: flex; align-items: center; justify-content: center; }
+.gong-node .gong-symbol svg { width: 100%; height: 100%; }
+.gong-node .gong-label { font-size: 0.75rem; color: #555; letter-spacing: 0.1em; transition: color 0.4s; }
+.gong-node.visited { border-color: #3a3530; }
+.gong-node.visited .gong-symbol { opacity: 0.7; color: #9a8565; }
+.gong-node.active { border-color: #8b7355; box-shadow: 0 0 20px rgba(180,150,100,0.2); background: rgba(20,18,15,0.9); transform: translate(-50%, -50%) scale(1.1); }
+.gong-node.active .gong-symbol { opacity: 1; color: #c8b896; filter: drop-shadow(0 0 4px rgba(200,168,96,0.4)); }
+.gong-node.active .gong-label { color: #c8b896; }
+.gong-node.landed { border-color: #b8a070; box-shadow: 0 0 30px rgba(200,170,100,0.25), 0 0 60px rgba(180,150,80,0.1); background: rgba(25,22,18,0.95); transform: translate(-50%, -50%) scale(1.2); animation: breathe 2s ease-in-out infinite; }
+.gong-node.landed .gong-symbol { opacity: 1; color: #e8d5a8; filter: drop-shadow(0 0 8px rgba(200,170,100,0.5)); }
+.gong-node.landed .gong-label { color: #e8d5a8; }
+@keyframes breathe { 0%,100% { box-shadow: 0 0 30px rgba(200,170,100,0.25); } 50% { box-shadow: 0 0 40px rgba(200,170,100,0.35); } }
+.center-num { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 3.5rem; font-weight: 200; color: #c8b896; opacity: 0; transition: opacity 0.6s, transform 0.6s; letter-spacing: 0.1em; }
+.center-num.show { opacity: 1; }
+.light-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #c8a860; box-shadow: 0 0 12px #c8a860, 0 0 24px rgba(200,168,96,0.4); transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.light-dot.show { opacity: 1; }
+.trail-dot { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(180,150,90,0.3); transform: translate(-50%, -50%); pointer-events: none; animation: trailFade 0.8s ease forwards; }
+@keyframes trailFade { to { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } }
+.anim-footer { position: absolute; bottom: 48px; left: 0; right: 0; text-align: center; }
+.anim-status { font-size: 1rem; color: #888; letter-spacing: 0.15em; min-height: 1.5em; transition: opacity 0.4s; }
+
+/* 结果页 */
+#page-result { overflow: hidden; }
+#page-result::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1s; pointer-events: none; }
+#page-result.theme-daan { background: radial-gradient(ellipse at center, #0a1510 0%, #080810 70%); }
+#page-result.theme-daan::before { background: radial-gradient(circle at 50% 40%, rgba(80,160,120,0.08) 0%, transparent 60%); opacity: 1; }
+#page-result.theme-liulian { background: radial-gradient(ellipse at center, #0a0f18 0%, #080810 70%); }
+#page-result.theme-liulian::before { background: radial-gradient(circle at 50% 40%, rgba(80,140,200,0.08) 0%, transparent 60%); opacity: 1; }
+#page-result.theme-suxi { background: radial-gradient(ellipse at center, #12100a 0%, #080810 70%); }
+#page-result.theme-suxi::before { background: radial-gradient(circle at 50% 40%, rgba(200,170,80,0.08) 0%, transparent 60%); opacity: 1; }
+#page-result.theme-chikou { background: radial-gradient(ellipse at center, #120a0a 0%, #080810 70%); }
+#page-result.theme-chikou::before { background: radial-gradient(circle at 50% 40%, rgba(200,80,60,0.08) 0%, transparent 60%); opacity: 1; }
+#page-result.theme-xiaoji { background: radial-gradient(ellipse at center, #10100a 0%, #080810 70%); }
+#page-result.theme-xiaoji::before { background: radial-gradient(circle at 50% 40%, rgba(200,180,100,0.08) 0%, transparent 60%); opacity: 1; }
+#page-result.theme-kongwang { background: radial-gradient(ellipse at center, #0c0c0f 0%, #080810 70%); }
+#page-result.theme-kongwang::before { background: radial-gradient(circle at 50% 40%, rgba(160,160,180,0.06) 0%, transparent 60%); opacity: 1; }
+.reveal-stage { opacity: 0; transition: opacity 0.8s; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; }
+.reveal-stage.show { opacity: 1; }
+.reveal-hint { font-size: 1.1rem; color: #666; letter-spacing: 0.3em; }
+.result-title { font-size: 0.85rem; color: #555; margin-bottom: 20px; letter-spacing: 0.25em; }
+.result-name { font-size: 4rem; font-weight: 200; letter-spacing: 0.6em; margin-bottom: 4px; opacity: 0; transform: scale(0.8); transition: all 1s ease; }
+.result-name.show { opacity: 1; transform: scale(1); }
+.result-name.theme-daan { color: #8bc8a0; text-shadow: 0 0 40px rgba(80,160,120,0.3); }
+.result-name.theme-liulian { color: #8ab8d8; text-shadow: 0 0 40px rgba(80,140,200,0.3); }
+.result-name.theme-suxi { color: #d8c078; text-shadow: 0 0 40px rgba(200,170,80,0.3); }
+.result-name.theme-chikou { color: #d88878; text-shadow: 0 0 40px rgba(200,80,60,0.3); }
+.result-name.theme-xiaoji { color: #d8c890; text-shadow: 0 0 40px rgba(200,180,100,0.3); }
+.result-name.theme-kongwang { color: #a8a8b8; text-shadow: 0 0 40px rgba(160,160,180,0.3); }
+.result-keyword { font-size: 1rem; color: #777; margin-bottom: 16px; letter-spacing: 0.15em; opacity: 0; transition: opacity 0.8s 0.3s; }
+.result-keyword.show { opacity: 1; }
+.result-verse { font-size: 0.95rem; color: #888; margin-bottom: 32px; letter-spacing: 0.1em; opacity: 0; transition: opacity 0.8s 0.6s; }
+.result-verse.show { opacity: 1; }
+.stamp { width: 64px; height: 64px; border: 2px solid; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 500; margin: 0 auto 32px; opacity: 0; transform: scale(2) rotate(-15deg); transition: all 0.4s cubic-bezier(0.2, 0.8, 0.3, 1); letter-spacing: 0.1em; }
+.stamp.show { opacity: 0.8; transform: scale(1) rotate(-3deg); }
+.stamp.theme-daan { border-color: #5a9070; color: #5a9070; }
+.stamp.theme-liulian { border-color: #5a8aaa; color: #5a8aaa; }
+.stamp.theme-suxi { border-color: #aa9050; color: #aa9050; }
+.stamp.theme-chikou { border-color: #aa5545; color: #aa5545; }
+.stamp.theme-xiaoji { border-color: #aa9555; color: #aa9555; }
+.stamp.theme-kongwang { border-color: #7a7a8a; color: #7a7a8a; }
+.result-brief { font-size: 0.9rem; color: #666; margin-bottom: 32px; line-height: 1.8; max-width: 360px; opacity: 0; transition: opacity 0.8s; }
+.result-brief.show { opacity: 1; }
+.result-detail { font-size: 0.85rem; color: #555; line-height: 1.8; border-top: 1px solid #1a1a25; padding-top: 20px; margin-bottom: 32px; max-width: 360px; opacity: 0; transition: opacity 0.8s; }
+.result-detail.show { opacity: 1; }
+.collapse-toggle { font-size: 0.85rem; color: #555; cursor: pointer; margin-bottom: 16px; letter-spacing: 0.05em; }
+.collapse-toggle:hover { color: #888; }
+.collapse-content { display: none; background: #0c0c16; padding: 16px 20px; border-radius: 6px; margin-bottom: 24px; font-size: 0.85rem; color: #777; line-height: 2.2; max-width: 360px; width: 100%; text-align: left; }
+.collapse-content.open { display: block; }
+.step-line { display: flex; align-items: center; gap: 10px; }
+.step-arrow { color: #555; }
+.disclaimer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 0.72rem; color: #333; padding: 12px; }
+</style>
+</head>
+<body>
+
+<div class="page active" id="page-home">
+  <h1>小六壬起课</h1>
+  <p class="subtitle">心中默念你的问题</p>
+  <p class="subtitle" style="margin-bottom: 12px;">再想三个 1～9 的数字</p>
+  <p class="subtitle" style="margin-bottom: 60px;">或交由天意随机取数</p>
+  <p class="question">你心里有数吗？</p>
+  <button class="btn" onclick="showPage('page-manual')">有，我自己报数</button>
+  <button class="btn" onclick="showPage('page-random')">没有，帮我随机取数</button>
+</div>
+
+<div class="page" id="page-manual">
+  <h1>报数起课</h1>
+  <p class="subtitle">输入三个数字（1~9）</p>
+  <div class="input-group"><label>第一个数字</label><input type="number" id="n1" min="1" max="9"></div>
+  <div class="input-group"><label>第二个数字</label><input type="number" id="n2" min="1" max="9"></div>
+  <div class="input-group"><label>第三个数字</label><input type="number" id="n3" min="1" max="9"></div>
+  <button class="btn btn-primary" onclick="startManual()">开始起课</button>
+  <button class="btn" onclick="showPage('page-home')">返回</button>
+</div>
+
+<div class="page" id="page-random">
+  <h1>随机取数</h1>
+  <p class="subtitle">为你生成三个数字</p>
+  <div class="random-nums">
+    <div class="random-num" id="r1">-</div>
+    <div class="random-num" id="r2">-</div>
+    <div class="random-num" id="r3">-</div>
+  </div>
+  <button class="btn" onclick="rollNumbers()">重新取数</button>
+  <button class="btn btn-primary" id="btn-start-random" onclick="startRandom()" disabled>开始起课</button>
+  <button class="btn" onclick="showPage('page-home')">返回</button>
+</div>
+
+<div class="page" id="page-animate">
+  <div class="anim-header">
+    <p class="anim-title">小六壬推演</p>
+    <p class="anim-round" id="anim-round"></p>
+  </div>
+  <div class="orbit-container" id="orbit-container">
+    <div class="orbit-ring" id="orbit-ring"></div>
+    <div class="center-num" id="center-num"></div>
+    <div class="light-dot" id="light-dot"></div>
+  </div>
+  <div class="anim-footer">
+    <p class="anim-status" id="anim-status"></p>
+  </div>
+</div>
+
+<div class="page" id="page-result">
+  <div class="reveal-stage" id="reveal-stage">
+    <p class="reveal-hint" id="reveal-hint">天机已现</p>
+  </div>
+  <div id="result-content" style="display:none; width:100%; flex-direction:column; align-items:center;">
+    <p class="result-title">天机所示</p>
+    <p class="result-name" id="res-name"></p>
+    <p class="result-keyword" id="res-keyword"></p>
+    <p class="result-verse" id="res-verse"></p>
+    <p class="result-brief" id="res-brief"></p>
+    <div class="result-detail" id="res-detail"></div>
+    <div class="collapse-toggle" onclick="toggleCollapse()">▸ 回看天机</div>
+    <div class="collapse-content" id="collapse-steps"></div>
+    <button class="btn" onclick="showPage('page-home')">再问一事</button>
+  </div>
+</div>
+
+<div class="disclaimer">本工具仅供娱乐与个人思考参考，不作为现实决策依据。</div>
+
+<script>
+const GONGS = ['大安','留连','速喜','赤口','小吉','空亡'];
+const GONG_SVGS = [
+  // 大安 - 太岳山纹（三重山形）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6 L26 22 H6 Z"/><path d="M16 10 L23 22 H9 Z"/><path d="M16 14 L20 22 H12 Z"/><line x1="6" y1="26" x2="26" y2="26"/></svg>`,
+  // 留连 - 回字云纹（循环流动）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="20" height="20" rx="1"/><rect x="10" y="10" width="12" height="12" rx="1"/><path d="M16 6 V10 M26 16 H22 M16 26 V22 M6 16 H10"/><rect x="13" y="13" width="6" height="6" rx="0.5"/></svg>`,
+  // 速喜 - 凤羽纹（轻盈上扬）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26 C16 26 14 20 10 16 C6 12 8 6 16 8 C24 6 26 12 22 16 C18 20 16 26 16 26Z"/><path d="M16 20 C16 20 15 17 13 15 C11 13 12 10 16 11 C20 10 21 13 19 15 C17 17 16 20 16 20Z"/><path d="M14 7 L16 4 L18 7"/></svg>`,
+  // 赤口 - 离火纹（抽象火焰图腾）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4 L16 8 M16 12 L16 16 M16 20 L16 24"/><path d="M10 8 L16 4 L22 8"/><path d="M8 14 L16 9 L24 14"/><path d="M10 20 L16 15 L22 20"/><path d="M12 26 L16 22 L20 26"/><line x1="8" y1="28" x2="24" y2="28"/></svg>`,
+  // 小吉 - 如意纹（和合吉祥）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8 C12 8 9 11 9 14 C9 17 12 19 16 19 C20 19 23 17 23 14 C23 11 20 8 16 8Z"/><path d="M13 14 C13 12.5 14.5 11 16 11 C17.5 11 19 12.5 19 14"/><line x1="16" y1="19" x2="16" y2="28"/><path d="M13 23 C14 22 15 22 16 23 C17 22 18 22 19 23"/><path d="M12 26 L16 28 L20 26"/></svg>`,
+  // 空亡 - 残月星轨纹（留白感）
+  `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8 C17 8 14 10.5 14 16 C14 21.5 17 24 20 24 C16 23 14 20 14 16 C14 12 16 9 20 8Z"/><circle cx="24" cy="8" r="0.8"/><circle cx="8" cy="12" r="0.8"/><circle cx="10" cy="24" r="0.8"/><circle cx="26" cy="20" r="0.8"/><path d="M6 16 C6 16 8 15 9 16" opacity="0.5"/><path d="M23 26 C23 26 25 25 26 26" opacity="0.5"/></svg>`
+];
+const GONG_VERSES = {
+  '大安': '不动声色，自有安排。',
+  '留连': '缘起未尽，且待时分。',
+  '速喜': '东风已至，喜从中来。',
+  '赤口': '慎言观势，静待风平。',
+  '小吉': '微光虽弱，终可照路。',
+  '空亡': '月满则缺，退亦是进。'
+};
+const GONG_DATA = {
+  '大安': { keyword: '稳定·安守', brief: '身不动时，事事安稳。宜静不宜动，守旧为佳。', detail: '大安事事昌，求财在坤方。失物去不远，宅舍保安康。行人身未动，病者主无妨。将军回田野，仔细更推详。' },
+  '留连': { keyword: '拖延·纠缠', brief: '事未定，有牵绊。凡事多反复，不宜急进。', detail: '留连事难成，求谋日未明。官事只宜缓，去者未回程。失物南方见，急讨方心称。更须防口舌，人口且平平。' },
+  '速喜': { keyword: '喜讯·快速', brief: '喜事将至，行动迅速。求之即得，不必迟疑。', detail: '速喜喜来临，求财向南行。失物申午未，逢人路上寻。官事有福德，病者无祸侵。田宅六畜吉，行人有信音。' },
+  '赤口': { keyword: '口舌·是非', brief: '主口舌争执，多有不顺。宜慎言，避纷争。', detail: '赤口主口舌，官非切宜防。失物速速讨，行人有惊慌。六畜多作怪，病者出西方。更须防咒诅，诚恐染瘟殃。' },
+  '小吉': { keyword: '顺遂·小成', brief: '事虽小有所成，人心和悦。凡事宜从容。', detail: '小吉最吉昌，路上好商量。阴人来报喜，失物在坤方。行人即便至，交关甚是强。凡事皆和合，病者叩穹苍。' },
+  '空亡': { keyword: '虚无·落空', brief: '事落空处，求之难得。宜退守，不宜妄动。', detail: '空亡事不祥，阴人多乖张。求财无利益，行人有灾殃。失物寻不见，官事有刑伤。病人逢暗鬼，解禳保安康。' }
+};
+
+let currentResult = null, currentNums = [];
+
+function liurenCalc(a, b, c) {
+  const step1 = (a - 1) % 6;
+  const step2 = (step1 + b - 1) % 6;
+  const step3 = (step2 + c - 1) % 6;
+  return { steps: [step1, step2, step3], result: GONGS[step3] };
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => { p.classList.remove('active', 'page-enter'); });
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  void el.offsetWidth;
+  el.classList.add('page-enter');
+  if (id === 'page-random') rollNumbers();
+}
+
+function validateNum(v) { const n = parseInt(v); return n >= 1 && n <= 9 ? n : null; }
+
+function startManual() {
+  const nums = [validateNum(document.getElementById('n1').value), validateNum(document.getElementById('n2').value), validateNum(document.getElementById('n3').value)];
+  if (nums.includes(null)) { alert('请输入1~9的整数'); return; }
+  currentNums = nums;
+  showResult(nums[0], nums[1], nums[2]);
+}
+
+function rollNumbers() {
+  document.getElementById('btn-start-random').disabled = true;
+  const els = [document.getElementById('r1'), document.getElementById('r2'), document.getElementById('r3')];
+  els.forEach(e => e.classList.add('rolling'));
+  let count = 0;
+  const iv = setInterval(() => {
+    els.forEach(e => { e.textContent = Math.ceil(Math.random() * 9); });
+    if (++count > 20) { clearInterval(iv); els.forEach(e => e.classList.remove('rolling')); document.getElementById('btn-start-random').disabled = false; }
+  }, 80);
+}
+
+function startRandom() {
+  const nums = [parseInt(document.getElementById('r1').textContent), parseInt(document.getElementById('r2').textContent), parseInt(document.getElementById('r3').textContent)];
+  currentNums = nums;
+  showResult(nums[0], nums[1], nums[2]);
+}
+
+function showResult(a, b, c) {
+  currentNums = [a, b, c];
+  currentResult = liurenCalc(a, b, c);
+  showPage('page-animate');
+  buildOrbit();
+  startAnimation(a, b, c);
+}
+
+function getNodePos(i, containerSize) {
+  const r = containerSize / 2 - 44;
+  const angle = -90 + i * 60;
+  const rad = angle * Math.PI / 180;
+  return { x: containerSize / 2 + r * Math.cos(rad), y: containerSize / 2 + r * Math.sin(rad) };
+}
+
+function buildOrbit() {
+  const container = document.getElementById('orbit-container');
+  container.querySelectorAll('.gong-node').forEach(n => n.remove());
+  container.querySelectorAll('.trail-dot').forEach(n => n.remove());
+  const size = container.offsetWidth;
+  GONGS.forEach((g, i) => {
+    const pos = getNodePos(i, size);
+    const node = document.createElement('div');
+    node.className = 'gong-node';
+    node.id = `gn-${i}`;
+    node.innerHTML = `<span class="gong-symbol">${GONG_SVGS[i]}</span><span class="gong-label">${g}</span>`;
+    node.style.left = pos.x + 'px';
+    node.style.top = pos.y + 'px';
+    container.appendChild(node);
+  });
+  document.getElementById('light-dot').classList.remove('show');
+  document.getElementById('center-num').classList.remove('show');
+  document.getElementById('orbit-ring').classList.remove('glow');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function moveDot(idx) {
+  const container = document.getElementById('orbit-container');
+  const size = container.offsetWidth;
+  const pos = getNodePos(idx, size);
+  const dot = document.getElementById('light-dot');
+  dot.style.left = pos.x + 'px';
+  dot.style.top = pos.y + 'px';
+  dot.classList.add('show');
+  const trail = document.createElement('div');
+  trail.className = 'trail-dot';
+  trail.style.left = pos.x + 'px';
+  trail.style.top = pos.y + 'px';
+  container.appendChild(trail);
+  setTimeout(() => trail.remove(), 800);
+}
+
+async function startAnimation(a, b, c) {
+  const status = document.getElementById('anim-status');
+  const roundEl = document.getElementById('anim-round');
+  const centerNum = document.getElementById('center-num');
+  const nums = [a, b, c];
+  const steps = currentResult.steps;
+  let startIdx = 0;
+
+  for (let round = 0; round < 3; round++) {
+    roundEl.textContent = `第${'一二三'[round]}数`;
+    centerNum.textContent = nums[round];
+    centerNum.classList.add('show');
+    status.textContent = '';
+    await sleep(600);
+
+    const count = nums[round];
+    for (let step = 1; step <= count; step++) {
+      const idx = (startIdx + step - 1) % 6;
+      moveDot(idx);
+      document.getElementById(`gn-${idx}`).classList.add('active');
+      await sleep(260);
+      if (step < count) document.getElementById(`gn-${idx}`).classList.remove('active');
+      document.getElementById(`gn-${idx}`).classList.add('visited');
+    }
+
+    const landIdx = steps[round];
+    document.querySelectorAll('.gong-node').forEach(n => n.classList.remove('active'));
+    document.getElementById(`gn-${landIdx}`).classList.add('landed');
+    document.getElementById('light-dot').classList.remove('show');
+    centerNum.classList.remove('show');
+    status.textContent = `落于 ${GONGS[landIdx]}`;
+    startIdx = landIdx;
+
+    if (round < 2) {
+      await sleep(900);
+      document.querySelectorAll('.gong-node').forEach(n => { n.classList.remove('visited', 'landed', 'active'); });
+    }
+  }
+
+  await sleep(1200);
+  document.getElementById('orbit-ring').classList.add('glow');
+  await sleep(600);
+  await displayFinalResult();
+}
+
+const GONG_THEMES = { '大安':'daan', '留连':'liulian', '速喜':'suxi', '赤口':'chikou', '小吉':'xiaoji', '空亡':'kongwang' };
+
+async function displayFinalResult() {
+  const name = currentResult.result;
+  const data = GONG_DATA[name];
+  const theme = GONG_THEMES[name];
+
+  // Prepare content
+  document.getElementById('res-name').textContent = name;
+  document.getElementById('res-name').className = `result-name theme-${theme}`;
+  document.getElementById('res-keyword').textContent = data.keyword;
+  document.getElementById('res-keyword').className = 'result-keyword';
+  document.getElementById('res-verse').textContent = GONG_VERSES[name];
+  document.getElementById('res-verse').className = 'result-verse';
+  document.getElementById('res-brief').textContent = data.brief;
+  document.getElementById('res-brief').className = 'result-brief';
+  document.getElementById('res-detail').textContent = data.detail;
+  document.getElementById('res-detail').className = 'result-detail';
+  const [a, b, c] = currentNums;
+  const steps = currentResult.steps;
+  document.getElementById('collapse-steps').innerHTML = steps.map((s, i) =>
+    `<div class="step-line"><span>${[a,b,c][i]}</span><span class="step-arrow">→</span><span>${GONGS[s]}</span></div>`
+  ).join('') + `<div style="margin-top:10px;color:#999">最终结果：${name}</div>`;
+
+  // Apply theme
+  const resultPage = document.getElementById('page-result');
+  resultPage.className = `page active page-enter theme-${theme}`;
+
+  // Reveal sequence
+  const revealStage = document.getElementById('reveal-stage');
+  const resultContent = document.getElementById('result-content');
+  revealStage.style.display = 'flex';
+  resultContent.style.display = 'none';
+  showPage('page-result');
+
+  await sleep(200);
+  revealStage.classList.add('show');
+  await sleep(1200);
+  revealStage.classList.remove('show');
+  await sleep(400);
+  revealStage.style.display = 'none';
+  resultContent.style.display = 'flex';
+
+  await sleep(100);
+  document.getElementById('res-name').classList.add('show');
+  await sleep(400);
+  document.getElementById('res-keyword').classList.add('show');
+  await sleep(300);
+  document.getElementById('res-verse').classList.add('show');
+  await sleep(400);
+  document.getElementById('res-brief').classList.add('show');
+  document.getElementById('res-detail').classList.add('show');
+}
+
+function toggleCollapse() {
+  const el = document.getElementById('collapse-steps');
+  const toggle = el.previousElementSibling;
+  el.classList.toggle('open');
+  toggle.textContent = el.classList.contains('open') ? '▾ 收起天机' : '▸ 回看天机';
+}
+</script>
+</body>
+</html>
